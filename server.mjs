@@ -1,41 +1,19 @@
-// Tiny dependency-free server: serves ./site and GET /api/schedule (live slots).
-// Slots are read from codepnation.com's embedded page data and cached for 30 min.
-// Unofficial source: if their page format changes, parseSlots() is the only thing to fix.
+// Local dev server: serves ./site and GET /api/schedule (cached 30 min). Hosted version: netlify/functions.
 import http from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { fetchSchedule } from "./lib/schedule.mjs";
 
-const SOURCE = "https://www.codepnation.com/rocket-league-tournaments";
 const TTL = 30 * 60 * 1000;
 const PORT = process.env.PORT || 8000;
 const ROOT = fileURLToPath(new URL("./site/", import.meta.url));
 let cache = { at: 0, body: null };
 
-function parseSlots(html) {
-  const key = '\\"slots\\":[';
-  const i = html.indexOf(key);
-  if (i < 0) throw new Error("slots not found (source page format changed?)");
-  const start = i + key.length - 1;
-  let depth = 0, end = -1;
-  for (let j = start; j < html.length; j++) {
-    const c = html[j];
-    if (c === "[") depth++;
-    else if (c === "]" && --depth === 0) { end = j + 1; break; }
-  }
-  if (end < 0) throw new Error("unterminated slots array");
-  const slots = JSON.parse(html.slice(start, end).replace(/\\"/g, '"').replace(/\\/g, "\\"));
-  return slots.map(s => ({ region: s.region, title: s.title, teamSize: s.teamSize, ranked: !!s.isRanked,
-    startsAt: s.startsAt, secondChanceAt: s.secondChanceAt, bracketSize: s.bracketSize }));
-}
-
 async function getSchedule() {
   if (cache.body && Date.now() - cache.at < TTL) return cache.body;
   try {
-    const r = await fetch(SOURCE, { headers: { "User-Agent": "rl-tournament-hub/0.1 (personal project)" } });
-    if (!r.ok) throw new Error("source HTTP " + r.status);
-    const slots = parseSlots(await r.text());
-    cache = { at: Date.now(), body: { fetchedAt: new Date().toISOString(), source: SOURCE, slots } };
+    cache = { at: Date.now(), body: await fetchSchedule() };
   } catch (e) {
     if (!cache.body) throw e;           // serve stale data if the source is down
     cache.body.stale = true; cache.body.error = String(e.message);
