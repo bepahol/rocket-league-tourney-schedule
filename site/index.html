@@ -94,12 +94,12 @@ function fillRegions(){
 }
 async function load(){
   try{
-    const r=await fetch("/api/schedule");if(!r.ok)throw new Error("HTTP "+r.status);
+    const r=await fetch("/api/schedule");if(!r.ok)throw new Error("HTTP "+r.status+" - "+(await r.text()).slice(0,200));
     const d=await r.json();slots=d.slots;meta=d;fillRegions();
     const age=Math.round((Date.now()-new Date(d.fetchedAt))/60000);
     $("warn").hidden=!d.stale;if(d.stale)$("warn").textContent="⚠ Live source is unreachable; showing data from "+age+" min ago.";
     $("foot").innerHTML='<span class="live">● Live</span> · fetched '+age+' min ago · Schedule data via <a href="https://www.codepnation.com/rocket-league-tournaments" style="color:inherit">codepnation.com</a> (unofficial). Times converted to your device timezone. Not affiliated with Psyonix or Epic Games.';
-  }catch(e){$("warn").hidden=false;$("warn").textContent="⚠ Could not load the schedule ("+e.message+"). Run the site with: node server.mjs"}
+  }catch(e){$("warn").hidden=false;$("warn").textContent="⚠ Could not load the schedule ("+e.message+")"}
   tick();
 }
 setupControls();load();setInterval(tick,1000);setInterval(load,10*60*1000);
