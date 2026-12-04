@@ -1,0 +1,16 @@
+{
+  "_note": "Times are daily, in UTC (HH:MM). Seeded from community guides, NOT from Epic. Verify against the in-game Tournaments tab or Epic's schedule page, then set verified:true per region.",
+  "regions": {
+    "NA":  { "name": "North America", "verified": false, "tournaments": [
+      {"t":"00:00","mode":"3v3 Soccar"}, {"t":"02:00","mode":"2v2 Soccar"},
+      {"t":"04:00","mode":"3v3 Soccar"}, {"t":"20:00","mode":"Extra Modes"},
+      {"t":"22:00","mode":"2v2 Soccar"} ] },
+    "EU":  { "name": "Europe", "verified": false, "tournaments": [
+      {"t":"15:00","mode":"2v2 Soccar"}, {"t":"17:00","mode":"3v3 Soccar"},
+      {"t":"19:00","mode":"2v2 Soccar"}, {"t":"21:00","mode":"3v3 Soccar"} ] },
+    "OCE": { "name": "Oceania", "verified": false, "tournaments": [
+      {"t":"08:30","mode":"3v3 Soccar"}, {"t":"10:00","mode":"2v2 Soccar"} ] },
+    "SAM": { "name": "South America", "verified": false, "tournaments": [
+      {"t":"22:30","mode":"3v3 Soccar"} ] }
+  }
+}

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rocket League Daily Tournaments</title>
+<style>
+:root{--bg:#0b0f17;--card:#141a26;--line:#243049;--tx:#eaf0fb;--mut:#8e9ab2;--or:#ff8a1f;--bl:#2f8cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(1200px 500px at 50% -200px,#16284a,var(--bg));color:var(--tx);font:16px/1.4 system-ui,sans-serif;min-height:100vh}
+.w{max-width:720px;margin:0 auto;padding:24px 16px 48px}
+h1{margin:0;font-size:28px;letter-spacing:.02em}h1 b{color:var(--or)}.sub{color:var(--mut);margin:4px 0 18px;font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+select,.chip{background:var(--card);border:1px solid var(--line);color:var(--tx);padding:8px 12px;border-radius:8px;font:inherit}
+.chip{border-radius:999px;color:var(--mut);cursor:pointer}.chip.on{color:#fff;border-color:var(--bl);background:#14284a}
+.warn{background:#2a2110;border:1px solid #5c4515;color:#f0cf85;border-radius:8px;padding:8px 12px;font-size:13px;margin-bottom:14px}
+.next{background:linear-gradient(135deg,#1b2d52,#2a1d12);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+.next small{color:var(--mut);text-transform:uppercase;letter-spacing:.1em;font-size:12px}
+.cd{font-size:40px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--or)}
+.next .what{font-size:18px;font-weight:600}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--mut);margin:20px 0 8px}
+.t{display:grid;grid-template-columns:100px 1fr auto;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+.t.past{opacity:.45}.t.nx{border-color:var(--or);border-left-color:var(--or)}
+.tm{font-weight:700;font-variant-numeric:tabular-nums}.md{font-weight:600}
+.st{font-size:13px;color:var(--mut);text-align:right}.st.hot{color:var(--or);font-weight:700}
+footer{color:var(--mut);font-size:12px;margin-top:24px}
+</style>
+</head>
+<body>
+<div class="w">
+<h1>🚀 <b>RL</b> Daily Tournaments</h1>
+<p class="sub" id="tz"></p>
+<div class="row"><select id="region"></select><span id="modes"></span></div>
+<div class="warn" id="warn" hidden>⚠ These times come from community guides, not Epic, and may be wrong. Confirm in the in-game Tournaments tab.</div>
+<div class="next"><small>Next tournament</small><div class="cd" id="cd">–</div><div class="what" id="what"></div></div>
+<h2>Today</h2><div id="today"></div>
+<h2>Tomorrow</h2><div id="tomorrow"></div>
+<footer>Times are fixed daily in UTC and converted to your device's timezone. Not affiliated with Psyonix or Epic Games.</footer>
+</div>
+<script>
+const COL={'2v2 Soccar':'#2f8cff','3v3 Soccar':'#ff8a1f','Extra Modes':'#b36bff'};
+let data,region=localStorage.rlRegion||'NA',modes=new Set();
+const $=id=>document.getElementById(id);
+const tz=Intl.DateTimeFormat().resolvedOptions().timeZone;
+$('tz').textContent='Times shown in your timezone: '+tz.replace('_',' ');
+const hm=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+function occurrences(){ // every start from yesterday-UTC through +3 days, as Date objects
+  const r=data.regions[region],out=[],now=new Date();
+  for(let d=-1;d<=3;d++){const b=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()+d));
+    for(const x of r.tournaments){if(modes.size&&!modes.has(x.mode))continue;const[h,m]=x.t.split(':');
+      out.push({mode:x.mode,at:new Date(b.getTime()+(+h*60+ +m)*60000)})}}
+  return out.sort((a,b)=>a.at-b.at);
+}
+const dur=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);
+  return `${h?h+':':''}${String(m).padStart(h?2:1,'0')}:${String(s%60).padStart(2,'0')}`};
+const dayKey=d=>d.toDateString();
+function tick(){
+  const now=new Date(),occ=occurrences(),nx=occ.find(o=>o.at>now);
+  $('cd').textContent=nx?dur(nx.at-now):'–';
+  $('what').textContent=nx?`${nx.mode} · ${hm(nx.at)}${dayKey(nx.at)!==dayKey(now)?' tomorrow':''}`:'No tournaments for this filter';
+  const tm=new Date(now.getTime()+864e5);
+  for(const [id,day] of [['today',now],['tomorrow',tm]]){
+    const l=occ.filter(o=>dayKey(o.at)===dayKey(day));
+    $(id).innerHTML=l.length?l.map(o=>{const past=o.at<=now,isN=nx&&o.at===nx.at;
+      return `<div class="t ${past?'past':''} ${isN?'nx':''}" style="--c:${COL[o.mode]||'#888'}">
+      <div class="tm">${hm(o.at)}</div><div class="md">${o.mode}</div>
+      <div class="st ${isN?'hot':''}">${past?'started':isN?'in '+dur(o.at-now):''}</div></div>`}).join('')
+      :'<div class="st" style="text-align:left">Nothing scheduled.</div>';
+  }
+}
+function setup(){
+  const sel=$('region');sel.innerHTML=Object.entries(data.regions).map(([k,r])=>`<option value="${k}">${r.name}</option>`).join('');
+  if(!data.regions[region])region='NA';sel.value=region;
+  sel.onchange=()=>{region=sel.value;localStorage.rlRegion=region;build();tick()};
+  build();
+}
+function build(){
+  const r=data.regions[region];$('warn').hidden=r.verified;
+  const ms=[...new Set(r.tournaments.map(x=>x.mode))];modes=new Set();
+  $('modes').innerHTML='';
+  ms.forEach(m=>{const b=document.createElement('button');b.className='chip';b.textContent=m;
+    b.onclick=()=>{modes.has(m)?modes.delete(m):modes.add(m);b.classList.toggle('on');tick()};$('modes').append(b)});
+}
+fetch('schedule.json').then(r=>r.json()).then(d=>{data=d;setup();tick();setInterval(tick,1000)});
+</script>
+</body>
+</html>
