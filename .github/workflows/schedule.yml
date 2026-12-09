@@ -1,8 +1,9 @@
 name: Refresh tournament schedule
 
 on:
-  schedule:
-    - cron: "*/30 * * * *"
+  # Scheduled run disabled: the source returns HTTP 403 to GitHub's servers.
+  # Re-enable with:  schedule:
+  #                    - cron: "*/30 * * * *"
   workflow_dispatch:
 
 permissions:
