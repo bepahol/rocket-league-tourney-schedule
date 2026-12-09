@@ -41,7 +41,7 @@ footer{color:var(--mut);font-size:12px;margin-top:24px}
 </div>
 <script>
 const REGIONS={USC:"North America",EU:"Europe",SAM:"South America",OCE:"Oceania",ASM:"Asia",ME:"Middle East"};
-let slots=[],meta={},region=localStorage.rlRegion||"USC",sizes=new Set(),kinds=new Set();
+let slots=[],failed=false,meta={},region=localStorage.rlRegion||"USC",sizes=new Set(),kinds=new Set();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const DEVICE_TZ=Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -61,7 +61,7 @@ function visible(){
 function tick(){
   const now=new Date(),occ=visible(),nx=occ.find(o=>o.at>now);
   $("cd").textContent=nx?dur(nx.at-now):"–";
-  $("what").textContent=slots.length?(nx?nx.title+" · "+hm(nx.at)+(dayKey(nx.at)!==dayKey(now)?" tomorrow":""):"Nothing more in the published schedule"):"Loading…";
+  $("what").textContent=slots.length?(nx?nx.title+" · "+hm(nx.at)+(dayKey(nx.at)!==dayKey(now)?" tomorrow":""):"Nothing more in the published schedule"):(failed?"Schedule unavailable right now":"Loading…");
   const tm=new Date(now.getTime()+864e5);
   for(const [id,day] of [["today",now],["tomorrow",tm]]){
     const l=occ.filter(o=>dayKey(o.at)===dayKey(day));
@@ -97,9 +97,10 @@ async function load(){
     const r=await fetch("/api/schedule");if(!r.ok)throw new Error("HTTP "+r.status+" - "+(await r.text()).slice(0,200));
     const d=await r.json();slots=d.slots;meta=d;fillRegions();
     const age=Math.round((Date.now()-new Date(d.fetchedAt))/60000);
-    $("warn").hidden=!d.stale;if(d.stale)$("warn").textContent="⚠ Live source is unreachable; showing data from "+age+" min ago.";
+    failed=false;$("warn").hidden=!d.stale;if(d.stale)$("warn").textContent="⚠ Live source is unreachable; showing data from "+age+" min ago.";
     $("foot").innerHTML='<span class="live">● Live</span> · fetched '+age+' min ago · Schedule data via <a href="https://www.codepnation.com/rocket-league-tournaments" style="color:inherit">codepnation.com</a> (unofficial). Times converted to your device timezone. Not affiliated with Psyonix or Epic Games.';
-  }catch(e){$("warn").hidden=false;$("warn").textContent="⚠ Could not load the schedule ("+e.message+")"}
+  }catch(e){console.error("Schedule load failed:",e.message);failed=true;$("warn").hidden=false;
+    $("warn").textContent=slots.length?"⚠ Live updates are temporarily unavailable; showing the last schedule that loaded.":"⚠ The live tournament schedule is temporarily unavailable. Please check back soon."}
   tick();
 }
 setupControls();load();setInterval(tick,1000);setInterval(load,10*60*1000);
